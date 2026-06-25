@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>SET BUILDER — DJ MIŚKOP</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#0a0a0a">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap');
+
+  :root {
+    --bg: #0a0a0a;
+    --bg-raised: #141414;
+    --acid: #c8ff3d;
+    --acid-dim: #8aaf2a;
+    --line: #262626;
+    --text: #ededed;
+    --text-dim: #777777;
+    --danger: #ff4d4d;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Space Grotesk', sans-serif;
+    min-height: 100vh;
+    overscroll-behavior-y: contain;
+  }
+
+  .mono { font-family: 'JetBrains Mono', monospace; }
+
+  body {
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+
+  .wrap {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 28px 18px 120px;
+  }
+
+  /* HEADER */
+  header {
+    margin-bottom: 28px;
+  }
+  .eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--acid);
+    margin-bottom: 6px;
+  }
+  h1 {
+    font-size: 30px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 1.05;
+  }
+  h1 span { color: var(--acid); }
+  .sub {
+    color: var(--text-dim);
+    font-size: 14px;
+    margin-top: 8px;
+    line-height: 1.5;
+  }
+
+  /* DROPZONE */
+  .dropzone {
+    border: 1.5px dashed var(--line);
+    border-radius: 14px;
+    padding: 32px 20px;
+    text-align: center;
+    margin-bottom: 24px;
+    transition: border-color 0.15s, background 0.15s;
+    position: relative;
+  }
+  .dropzone.drag {
+    border-color: var(--acid);
+    background: rgba(200,255,61,0.04);
+  }
+  .dropzone input { display: none; }
+  .dz-icon {
+    font-size: 28px;
+    margin-bottom: 10px;
+    color: var(--acid-dim);
+  }
+  .dz-text { font-size: 15px; font-weight: 500; }
+  .dz-sub { font-size: 12px; color: var(--text-dim); margin-top: 4px; }
+
+  /* TRACK LIST */
+  .tracks { display: flex; flex-direction: column; gap: 10px; margin-bottom: 24px; }
+
+  .track {
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    position: relative;
+    overflow: hidden;
+  }
+  .track.analyzing { border-color: var(--acid-dim); }
+
+  .track-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--acid);
+    width: 22px;
+    flex-shrink: 0;
+    text-align: center;
+  }
+
+  .track-wave {
+    flex: 1;
+    min-width: 0;
+  }
+  .track-name {
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .track-meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-top: 3px;
+    display: flex;
+    gap: 10px;
+  }
+  .track-meta .bpm { color: var(--acid-dim); }
+
+  .waveform {
+    height: 28px;
+    margin-top: 6px;
+    display: flex;
+    align-items: center;
+    gap: 1px;
+  }
+  .waveform .bar {
+    flex: 1;
+    background: var(--line);
+    border-radius: 1px;
+    min-width: 1px;
+  }
+  .waveform .bar.lit { background: var(--acid-dim); }
+
+  .track-remove {
+    background: none;
+    border: none;
+    color: var(--text-dim);
+    font-size: 18px;
+    padding: 4px 8px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .track-remove:active { color: var(--danger); }
+
+  .track-handle {
+    color: var(--text-dim);
+    font-size: 16px;
+    cursor: grab;
+    padding: 4px;
+    flex-shrink: 0;
+    touch-action: none;
+  }
+
+  .spinner {
+    width: 14px; height: 14px;
+    border: 2px solid var(--line);
+    border-top-color: var(--acid);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    flex-shrink: 0;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* SECTION LABEL */
+  .section-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin: 28px 0 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .section-label button {
+    background: none;
+    border: 1px solid var(--line);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    padding: 6px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .section-label button:active { border-color: var(--acid); color: var(--acid); }
+
+  /* CROSSFADE CONTROL */
+  .xfade-control {
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 20px;
+  }
+  .xfade-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 10px;
+  }
+  .xfade-row label { font-size: 13px; color: var(--text-dim); }
+  .xfade-row .val { font-family: 'JetBrains Mono', monospace; color: var(--acid); font-size: 14px; }
+  input[type="range"] {
+    width: 100%;
+    -webkit-appearance: none;
+    height: 4px;
+    background: var(--line);
+    border-radius: 2px;
+    outline: none;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    background: var(--acid);
+    cursor: pointer;
+    box-shadow: 0 0 0 4px rgba(200,255,61,0.15);
+  }
+
+  /* TOGGLE SWITCHES */
+  .toggle-row {
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 4px 16px;
+    margin-bottom: 20px;
+  }
+  .toggle-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .toggle-item:last-child { border-bottom: none; }
+  .toggle-label { font-size: 14px; font-weight: 500; }
+  .toggle-desc { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
+
+  .switch { position: relative; display: inline-block; width: 44px; height: 26px; flex-shrink: 0; margin-left: 12px; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .switch-track {
+    position: absolute; cursor: pointer; inset: 0;
+    background: var(--line);
+    border-radius: 26px;
+    transition: background 0.15s;
+  }
+  .switch-track::before {
+    content: "";
+    position: absolute;
+    height: 20px; width: 20px;
+    left: 3px; bottom: 3px;
+    background: var(--text-dim);
+    border-radius: 50%;
+    transition: transform 0.15s, background 0.15s;
+  }
+  .switch input:checked + .switch-track { background: rgba(200,255,61,0.18); }
+  .switch input:checked + .switch-track::before {
+    transform: translateX(18px);
+    background: var(--acid);
+  }
+
+  /* SIGNATURE: OVERLAP PREVIEW */
+  .overlap-preview {
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 20px;
+  }
+  .overlap-title {
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-bottom: 12px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .overlap-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+    height: 22px;
+  }
+  .overlap-track-label {
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--text-dim);
+    width: 18px;
+    flex-shrink: 0;
+  }
+  .overlap-bar-bg {
+    flex: 1;
+    height: 22px;
+    background: var(--bg);
+    border-radius: 4px;
+    position: relative;
+    overflow: hidden;
+  }
+  .overlap-segment {
+    position: absolute;
+    top: 0; bottom: 0;
+    background: linear-gradient(90deg, var(--acid-dim), var(--acid));
+    opacity: 0.55;
+    border-radius: 4px;
+  }
+  .overlap-zone {
+    position: absolute;
+    top: 0; bottom: 0;
+    background: repeating-linear-gradient(45deg, rgba(255,255,255,0.08) 0 4px, transparent 4px 8px);
+    border-left: 1px dashed rgba(255,255,255,0.3);
+    border-right: 1px dashed rgba(255,255,255,0.3);
+  }
+
+  /* ACTION BUTTON */
+  .build-btn {
+    width: 100%;
+    background: var(--acid);
+    color: #0a0a0a;
+    border: none;
+    border-radius: 12px;
+    padding: 17px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+  .build-btn:disabled {
+    background: var(--line);
+    color: var(--text-dim);
+  }
+  .build-btn:active:not(:disabled) { transform: scale(0.99); }
+
+  .progress-wrap {
+    margin-top: 14px;
+  }
+  .progress-bar-bg {
+    height: 6px;
+    background: var(--line);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: var(--acid);
+    border-radius: 3px;
+    transition: width 0.2s;
+  }
+  .progress-text {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-top: 8px;
+    text-align: center;
+  }
+
+  /* RESULT PLAYER */
+  .result {
+    background: var(--bg-raised);
+    border: 1px solid var(--acid-dim);
+    border-radius: 14px;
+    padding: 18px;
+    margin-top: 20px;
+  }
+  .result-title {
+    font-size: 13px;
+    color: var(--acid);
+    font-family: 'JetBrains Mono', monospace;
+    margin-bottom: 12px;
+  }
+  audio { width: 100%; margin-bottom: 12px; }
+  .download-btn {
+    display: block;
+    width: 100%;
+    text-align: center;
+    background: transparent;
+    border: 1px solid var(--acid);
+    color: var(--acid);
+    border-radius: 10px;
+    padding: 13px;
+    text-decoration: none;
+    font-weight: 500;
+    font-size: 14px;
+  }
+
+  .empty-state {
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 13px;
+    padding: 20px 0;
+  }
+
+  footer {
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    margin-top: 36px;
+    letter-spacing: 0.05em;
+  }
+  footer .acid { color: var(--acid-dim); }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <header>
+    <div class="eyebrow">DJ MIŚKOP // SET BUILDER</div>
+    <h1>Wgraj <span>5 kawałków</span>,<br>wyjdzie jeden set.</h1>
+    <div class="sub">Appka liczy BPM, sama proponuje kolejność i robi crossfade na przejściach. Wersja podstawowa — bez beatmatchingu.</div>
+  </header>
+
+  <div class="dropzone" id="dropzone">
+    <input type="file" id="fileInput" accept="audio/*" multiple>
+    <div class="dz-icon">♫</div>
+    <div class="dz-text">Dotknij, żeby wybrać pliki</div>
+    <div class="dz-sub">MP3 / WAV / M4A — możesz wybrać kilka naraz</div>
+  </div>
+
+  <div id="tracksSection" style="display:none;">
+    <div class="section-label">
+      <span id="trackCount">0 utworów</span>
+      <button id="sortBtn">Ułóż wg BPM</button>
+    </div>
+    <div class="tracks" id="trackList"></div>
+  </div>
+
+  <div id="controlsSection" style="display:none;">
+    <div class="xfade-control">
+      <div class="xfade-row">
+        <label>Długość przejścia (crossfade)</label>
+        <span class="val mono" id="xfadeVal">8s</span>
+      </div>
+      <input type="range" id="xfadeSlider" min="2" max="16" value="8" step="1">
+    </div>
+
+    <div class="toggle-row">
+      <div class="toggle-item">
+        <div>
+          <div class="toggle-label">Smart cut point</div>
+          <div class="toggle-desc">szuka cichszego momentu blisko przejścia</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="smartCutToggle" checked>
+          <span class="switch-track"></span>
+        </label>
+      </div>
+      <div class="toggle-item">
+        <div>
+          <div class="toggle-label">Bass ducking</div>
+          <div class="toggle-desc">przytłumia basy obu utworów na przejściu</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="duckingToggle" checked>
+          <span class="switch-track"></span>
+        </label>
+      </div>
+    </div>
+
+    <div class="overlap-preview">
+      <div class="overlap-title">PODGLĄD ZAZĘBIENIA</div>
+      <div id="overlapRows"></div>
+    </div>
+
+    <button class="build-btn" id="buildBtn">
+      <span>Zbuduj set</span>
+    </button>
+
+    <div class="progress-wrap" id="progressWrap" style="display:none;">
+      <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressFill" style="width:0%"></div></div>
+      <div class="progress-text" id="progressText">Analiza...</div>
+    </div>
+  </div>
+
+  <div id="resultSection"></div>
+
+  <footer>zbudowane dla <span class="acid">DJ MIŚKOP</span> — działa offline, w przeglądarce</footer>
+
+</div>
+
+<script>
+/* ===================== STATE ===================== */
+let tracks = [];
+let trackIdCounter = 0;
+let audioCtx = null;
+let draggedIndex = null;
+
+const dropzone = document.getElementById('dropzone');
+const fileInput = document.getElementById('fileInput');
+const tracksSection = document.getElementById('tracksSection');
+const trackList = document.getElementById('trackList');
+const trackCount = document.getElementById('trackCount');
+const controlsSection = document.getElementById('controlsSection');
+const sortBtn = document.getElementById('sortBtn');
+const xfadeSlider = document.getElementById('xfadeSlider');
+const xfadeVal = document.getElementById('xfadeVal');
+const smartCutToggle = document.getElementById('smartCutToggle');
+const duckingToggle = document.getElementById('duckingToggle');
+const overlapRows = document.getElementById('overlapRows');
+const buildBtn = document.getElementById('buildBtn');
+const progressWrap = document.getElementById('progressWrap');
+const progressFill = document.getElementById('progressFill');
+const progressText = document.getElementById('progressText');
+const resultSection = document.getElementById('resultSection');
+
+function getAudioCtx() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  return audioCtx;
+}
+
+/* ===================== FILE INPUT ===================== */
+dropzone.addEventListener('click', () => fileInput.click());
+fileInput.addEventListener('change', (e) => handleFiles(e.target.files));
+
+['dragover','dragleave','drop'].forEach(evt => {
+  dropzone.addEventListener(evt, (e) => {
+    e.preventDefault();
+    if (evt === 'dragover') dropzone.classList.add('drag');
+    if (evt === 'dragleave' || evt === 'drop') dropzone.classList.remove('drag');
+  });
+});
+dropzone.addEventListener('drop', (e) => {
+  if (e.dataTransfer.files.length) handleFiles(e.dataTransfer.files);
+});
+
+function handleFiles(fileList) {
+  const files = Array.from(fileList).filter(f => f.type.startsWith('audio/'));
+  files.forEach(addTrack);
+}
+
+async function addTrack(file) {
+  const id = trackIdCounter++;
+  const track = {
+    id, file,
+    name: file.name.replace(/\.[^/.]+$/, ''),
+    buffer: null, bpm: null, duration: 0, peaks: [],
+    analyzing: true
+  };
+  tracks.push(track);
+  renderTracks();
+  tracksSection.style.display = 'block';
+
+  try {
+    const arrayBuf = await file.arrayBuffer();
+    const ctx = getAudioCtx();
+    const audioBuffer = await ctx.decodeAudioData(arrayBuf);
+    track.buffer = audioBuffer;
+    track.duration = audioBuffer.duration;
+    track.peaks = computePeaks(audioBuffer, 60);
+    track.bpm = await detectBPM(audioBuffer);
+  } catch (err) {
+    console.error('Decode error', err);
+    track.bpm = null;
+    track.error = true;
+  }
+  track.analyzing = false;
+  renderTracks();
+  updateControlsVisibility();
+}
+
+/* ===================== WAVEFORM PEAKS ===================== */
+function computePeaks(buffer, numBars) {
+  const data = buffer.getChannelData(0);
+  const blockSize = Math.floor(data.length / numBars);
+  const peaks = [];
+  for (let i = 0; i < numBars; i++) {
+    let max = 0;
+    const start = i * blockSize;
+    for (let j = 0; j < blockSize; j++) {
+      const v = Math.abs(data[start + j] || 0);
+      if (v > max) max = v;
+    }
+    peaks.push(max);
+  }
+  const peakMax = Math.max(...peaks, 0.001);
+  return peaks.map(p => p / peakMax);
+}
+
+/* ===================== BPM DETECTION ===================== */
+async function detectBPM(buffer) {
+  const offlineCtx = new OfflineAudioContext(1, buffer.length, buffer.sampleRate);
+  const source = offlineCtx.createBufferSource();
+  source.buffer = buffer;
+
+  const lowpass = offlineCtx.createBiquadFilter();
+  lowpass.type = 'lowpass';
+  lowpass.frequency.value = 150;
+
+  source.connect(lowpass);
+  lowpass.connect(offlineCtx.destination);
+  source.start(0);
+
+  const rendered = await offlineCtx.startRendering();
+  const data = rendered.getChannelData(0);
+  const sampleRate = rendered.sampleRate;
+
+  const windowSize = Math.floor(sampleRate * 0.01);
+  const envelope = [];
+  for (let i = 0; i < data.length; i += windowSize) {
+    let sum = 0;
+    for (let j = 0; j < windowSize && i + j < data.length; j++) {
+      sum += Math.abs(data[i + j]);
+    }
+    envelope.push(sum / windowSize);
+  }
+
+  const mean = envelope.reduce((a,b) => a+b, 0) / envelope.length;
+  const threshold = mean * 1.4;
+  const peakIndices = [];
+  for (let i = 2; i < envelope.length - 2; i++) {
+    if (envelope[i] > threshold &&
+        envelope[i] > envelope[i-1] &&
+        envelope[i] >= envelope[i+1]) {
+      peakIndices.push(i);
+    }
+  }
+
+  if (peakIndices.length < 4) return null;
+
+  const stepSec = windowSize / sampleRate;
+  const intervals = [];
+  for (let i = 1; i < peakIndices.length; i++) {
+    const diff = (peakIndices[i] - peakIndices[i-1]) * stepSec;
+    if (diff > 0.25 && diff < 2.0) intervals.push(diff);
+  }
+  if (intervals.length < 3) return null;
+
+  const bpmCounts = {};
+  intervals.forEach(interval => {
+    let bpm = 60 / interval;
+    while (bpm < 60) bpm *= 2;
+    while (bpm > 180) bpm /= 2;
+    const bucket = Math.round(bpm);
+    bpmCounts[bucket] = (bpmCounts[bucket] || 0) + 1;
+  });
+
+  let bestBpm = null, bestCount = 0;
+  for (const [bpm, count] of Object.entries(bpmCounts)) {
+    if (count > bestCount) { bestCount = count; bestBpm = parseInt(bpm); }
+  }
+  return bestBpm;
+}
+
+/* ===================== SMART CUT POINT DETECTION =====================
+   Looks for a local energy dip near the planned crossfade start so the
+   transition lands in a quieter moment instead of slicing through a loud
+   phrase. Returns extra seconds to trim from the tail before the fade.
+*/
+function findSmartCutOffset(track, xfadeSec) {
+  if (!track.buffer) return 0;
+  const data = track.buffer.getChannelData(0);
+  const sampleRate = track.buffer.sampleRate;
+  const dur = track.buffer.duration;
+
+  const searchWindowSec = Math.min(xfadeSec * 2.5, dur * 0.4);
+  const searchStartSec = Math.max(0, dur - searchWindowSec);
+
+  const windowSize = Math.floor(sampleRate * 0.05);
+  const startSample = Math.floor(searchStartSec * sampleRate);
+  const endSample = data.length;
+
+  const rms = [];
+  for (let i = startSample; i < endSample; i += windowSize) {
+    let sum = 0, count = 0;
+    for (let j = 0; j < windowSize && i + j < endSample; j++) {
+      const v = data[i + j];
+      sum += v * v;
+      count++;
+    }
+    rms.push(Math.sqrt(sum / Math.max(count, 1)));
+  }
+  if (rms.length < 3) return 0;
+
+  const idealIndex = rms.length - 1 - Math.floor(xfadeSec / 0.05);
+  const neighborhood = Math.floor((xfadeSec * 1.2) / 0.05);
+  const lo = Math.max(0, idealIndex - neighborhood);
+  const hi = Math.min(rms.length - 1, idealIndex + neighborhood);
+
+  let bestIdx = Math.max(0, Math.min(rms.length - 1, idealIndex));
+  let bestVal = rms[bestIdx] ?? Infinity;
+  for (let i = lo; i <= hi; i++) {
+    if (rms[i] < bestVal) { bestVal = rms[i]; bestIdx = i; }
+  }
+
+  const bestTimeFromStart = searchStartSec + bestIdx * 0.05;
+  const offsetFromEnd = dur - bestTimeFromStart;
+  return Math.max(0, Math.min(offsetFromEnd - xfadeSec, xfadeSec * 0.6));
+}
+
+/* ===================== RENDER TRACK LIST ===================== */
+function renderTracks() {
+  trackCount.textContent = tracks.length + (tracks.length === 1 ? ' utwór' : ' utworów');
+  trackList.innerHTML = '';
+
+  tracks.forEach((track, idx) => {
+    const el = document.createElement('div');
+    el.className = 'track';
+    el.draggable = true;
+    el.dataset.idx = idx;
+
+    let metaHtml = '';
+    if (track.analyzing) {
+      metaHtml = `<div class="spinner"></div>`;
+    } else if (track.error) {
+      metaHtml = `<span style="color:var(--danger)">błąd odczytu</span>`;
+    } else {
+      const mins = Math.floor(track.duration / 60);
+      const secs = Math.floor(track.duration % 60).toString().padStart(2,'0');
+      metaHtml = `<span class="bpm">${track.bpm ? track.bpm + ' BPM' : 'BPM nieznane'}</span><span>${mins}:${secs}</span>`;
+    }
+
+    let waveHtml = '';
+    if (track.peaks && track.peaks.length) {
+      waveHtml = `<div class="waveform">${track.peaks.map(p => `<div class="bar ${p > 0.15 ? 'lit' : ''}" style="height:${Math.max(8, p*100)}%"></div>`).join('')}</div>`;
+    }
+
+    el.innerHTML = `
+      <div class="track-handle">⠿</div>
+      <div class="track-num mono">${idx + 1}</div>
+      <div class="track-wave">
+        <div class="track-name">${escapeHtml(track.name)}</div>
+        <div class="track-meta mono">${metaHtml}</div>
+        ${waveHtml}
+      </div>
+      <button class="track-remove" data-idx="${idx}">✕</button>
+    `;
+    trackList.appendChild(el);
+  });
+
+  trackList.querySelectorAll('.track').forEach(el => {
+    el.addEventListener('dragstart', (e) => {
+      draggedIndex = parseInt(el.dataset.idx);
+      e.dataTransfer.effectAllowed = 'move';
+    });
+    el.addEventListener('dragover', (e) => e.preventDefault());
+    el.addEventListener('drop', (e) => {
+      e.preventDefault();
+      const targetIdx = parseInt(el.dataset.idx);
+      if (draggedIndex === null || draggedIndex === targetIdx) return;
+      const moved = tracks.splice(draggedIndex, 1)[0];
+      tracks.splice(targetIdx, 0, moved);
+      draggedIndex = null;
+      renderTracks();
+      renderOverlapPreview();
+    });
+  });
+
+  trackList.querySelectorAll('.track-remove').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const idx = parseInt(btn.dataset.idx);
+      tracks.splice(idx, 1);
+      renderTracks();
+      updateControlsVisibility();
+      renderOverlapPreview();
+    });
+  });
+
+  renderOverlapPreview();
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+/* ===================== SORT BY BPM ===================== */
+sortBtn.addEventListener('click', () => {
+  const known = tracks.filter(t => t.bpm);
+  const unknown = tracks.filter(t => !t.bpm);
+  known.sort((a, b) => a.bpm - b.bpm);
+  tracks = [...known, ...unknown];
+  renderTracks();
+  renderOverlapPreview();
+});
+
+/* ===================== CONTROLS VISIBILITY ===================== */
+function updateControlsVisibility() {
+  const ready = tracks.length >= 2 && tracks.every(t => !t.analyzing);
+  controlsSection.style.display = tracks.length >= 1 ? 'block' : 'none';
+  buildBtn.disabled = !ready;
+  buildBtn.querySelector('span').textContent = ready
+    ? 'Zbuduj set'
+    : (tracks.length < 2 ? 'Wgraj minimum 2 utwory' : 'Analiza w toku...');
+}
+
+/* ===================== CROSSFADE SLIDER ===================== */
+xfadeSlider.addEventListener('input', () => {
+  xfadeVal.textContent = xfadeSlider.value + 's';
+  renderOverlapPreview();
+});
+
+/* ===================== OVERLAP PREVIEW ===================== */
+function renderOverlapPreview() {
+  overlapRows.innerHTML = '';
+  if (tracks.length === 0) {
+    overlapRows.innerHTML = '<div class="empty-state">Wgraj utwory, żeby zobaczyć zazębienie</div>';
+    return;
+  }
+  const xfade = parseInt(xfadeSlider.value);
+  const totalDuration = tracks.reduce((sum, t) => sum + (t.duration || 180), 0) - xfade * Math.max(0, tracks.length - 1);
+  let cursor = 0;
+
+  tracks.forEach((track, idx) => {
+    const dur = track.duration || 180;
+    const row = document.createElement('div');
+    row.className = 'overlap-row';
+
+    const startPct = (cursor / totalDuration) * 100;
+    const widthPct = (dur / totalDuration) * 100;
+
+    let overlapHtml = '';
+    if (idx < tracks.length - 1) {
+      const overlapStart = cursor + dur - xfade;
+      const overlapWidthPct = (xfade / totalDuration) * 100;
+      const overlapStartPct = (overlapStart / totalDuration) * 100;
+      overlapHtml = `<div class="overlap-zone" style="left:${overlapStartPct}%; width:${overlapWidthPct}%"></div>`;
+    }
+
+    row.innerHTML = `
+      <div class="overlap-track-label mono">${idx + 1}</div>
+      <div class="overlap-bar-bg">
+        <div class="overlap-segment" style="left:${startPct}%; width:${widthPct}%"></div>
+        ${overlapHtml}
+      </div>
+    `;
+    overlapRows.appendChild(row);
+    cursor += dur - xfade;
+  });
+}
+
+/* ===================== BUILD SET ===================== */
+buildBtn.addEventListener('click', buildSet);
+
+async function buildSet() {
+  buildBtn.disabled = true;
+  progressWrap.style.display = 'block';
+  resultSection.innerHTML = '';
+
+  const xfadeSec = parseInt(xfadeSlider.value);
+  const duckingOn = duckingToggle.checked;
+  const smartCutOn = smartCutToggle.checked;
+  const sampleRate = tracks[0].buffer.sampleRate;
+  const numChannels = 2;
+
+  progressText.textContent = 'Szukanie naturalnych punktów przejścia...';
+  progressFill.style.width = '10%';
+  await new Promise(r => setTimeout(r, 10));
+
+  const trims = tracks.map((t, i) => {
+    if (!smartCutOn || i === tracks.length - 1) return 0;
+    return findSmartCutOffset(t, xfadeSec);
+  });
+
+  const effectiveDur = tracks.map((t, i) => t.buffer.duration - (i < tracks.length - 1 ? trims[i] : 0));
+
+  let totalSamples = 0;
+  tracks.forEach((t, i) => {
+    totalSamples += Math.floor(effectiveDur[i] * sampleRate);
+    if (i < tracks.length - 1) totalSamples -= Math.floor(xfadeSec * sampleRate);
+  });
+
+  const offlineCtx = new OfflineAudioContext(numChannels, totalSamples, sampleRate);
+
+  let cursorSamples = 0;
+  tracks.forEach((track, idx) => {
+    const src = offlineCtx.createBufferSource();
+    src.buffer = track.buffer;
+
+    const gainNode = offlineCtx.createGain();
+    const bassShelf = offlineCtx.createBiquadFilter();
+    bassShelf.type = 'lowshelf';
+    bassShelf.frequency.value = 150;
+    bassShelf.gain.value = 0;
+
+    src.connect(bassShelf);
+    bassShelf.connect(gainNode);
+    gainNode.connect(offlineCtx.destination);
+
+    const startTime = cursorSamples / sampleRate;
+    src.start(startTime);
+
+    const fadeInSec = (idx === 0) ? 0 : xfadeSec;
+    const fadeOutSec = (idx === tracks.length - 1) ? 0 : xfadeSec;
+    const trackDur = effectiveDur[idx];
+
+    gainNode.gain.setValueAtTime(0, startTime);
+    if (fadeInSec > 0) {
+      gainNode.gain.linearRampToValueAtTime(1, startTime + fadeInSec);
+    } else {
+      gainNode.gain.setValueAtTime(1, startTime);
+    }
+    if (fadeOutSec > 0) {
+      gainNode.gain.setValueAtTime(1, startTime + trackDur - fadeOutSec);
+      gainNode.gain.linearRampToValueAtTime(0, startTime + trackDur);
+    }
+
+    if (duckingOn) {
+      if (fadeInSec > 0) {
+        bassShelf.gain.setValueAtTime(-9, startTime);
+        bassShelf.gain.linearRampToValueAtTime(0, startTime + fadeInSec);
+      }
+      if (fadeOutSec > 0) {
+        bassShelf.gain.setValueAtTime(0, startTime + trackDur - fadeOutSec);
+        bassShelf.gain.linearRampToValueAtTime(-9, startTime + trackDur - fadeOutSec * 0.3);
+      }
+    }
+
+    cursorSamples += Math.floor(trackDur * sampleRate) - Math.floor(xfadeSec * sampleRate);
+    progressFill.style.width = `${10 + Math.round(((idx+1)/tracks.length)*40)}%`;
+    progressText.textContent = `Układanie utworu ${idx+1}/${tracks.length}...`;
+  });
+
+  progressText.textContent = 'Renderowanie miksu...';
+  progressFill.style.width = '65%';
+
+  const renderedBuffer = await offlineCtx.startRendering();
+
+  progressText.textContent = 'Eksport do WAV...';
+  progressFill.style.width = '88%';
+
+  const wavBlob = bufferToWav(renderedBuffer);
+  const url = URL.createObjectURL(wavBlob);
+
+  progressFill.style.width = '100%';
+  progressText.textContent = 'Gotowe!';
+
+  setTimeout(() => {
+    progressWrap.style.display = 'none';
+    buildBtn.disabled = false;
+    showResult(url, wavBlob);
+  }, 400);
+}
+
+function showResult(url, blob) {
+  const sizeMb = (blob.size / 1024 / 1024).toFixed(1);
+  resultSection.innerHTML = `
+    <div class="result">
+      <div class="result-title">// TWÓJ SET — ${tracks.length} UTWORÓW, ${sizeMb}MB</div>
+      <audio controls src="${url}"></audio>
+      <a class="download-btn" href="${url}" download="dj-miskop-set.wav">Zapisz na telefon</a>
+    </div>
+  `;
+  resultSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+/* ===================== WAV ENCODING ===================== */
+function bufferToWav(buffer) {
+  const numChannels = buffer.numberOfChannels;
+  const sampleRate = buffer.sampleRate;
+  const numSamples = buffer.length;
+  const bytesPerSample = 2;
+  const blockAlign = numChannels * bytesPerSample;
+  const dataSize = numSamples * blockAlign;
+  const bufferSize = 44 + dataSize;
+
+  const arrayBuffer = new ArrayBuffer(bufferSize);
+  const view = new DataView(arrayBuffer);
+
+  writeString(view, 0, 'RIFF');
+  view.setUint32(4, 36 + dataSize, true);
+  writeString(view, 8, 'WAVE');
+  writeString(view, 12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, numChannels, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * blockAlign, true);
+  view.setUint16(32, blockAlign, true);
+  view.setUint16(34, 16, true);
+  writeString(view, 36, 'data');
+  view.setUint32(40, dataSize, true);
+
+  const channelData = [];
+  for (let ch = 0; ch < numChannels; ch++) {
+    channelData.push(buffer.getChannelData(ch));
+  }
+
+  let offset = 44;
+  for (let i = 0; i < numSamples; i++) {
+    for (let ch = 0; ch < numChannels; ch++) {
+      let sample = channelData[ch][i];
+      sample = Math.max(-1, Math.min(1, sample));
+      view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7FFF, true);
+      offset += 2;
+    }
+  }
+
+  return new Blob([arrayBuffer], { type: 'audio/wav' });
+}
+
+function writeString(view, offset, str) {
+  for (let i = 0; i < str.length; i++) {
+    view.setUint8(offset + i, str.charCodeAt(i));
+  }
+}
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
